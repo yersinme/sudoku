@@ -7,6 +7,7 @@ const PATHS = {
   erase: "M9 19l-5-5L14 4l6 6-9 9zM9 9l6 6M9 19h11",
   hint: "M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 4H9c0-2 0-3-1-4z",
   pause: "M8 5v14M16 5v14",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
   back: "M15 5l-7 7 7 7",
 };
 

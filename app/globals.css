@@ -43,9 +43,15 @@
 /* В слое components, чтобы классы Tailwind могли уточнять эти стили */
 @layer components {
 /* У каждого уровня свой цвет сцены */
-.stage {
+.stage,
+.stage-chip {
   --stage: #0d7a58;
   --stage-deep: #075a40;
+}
+.stage-chip {
+  background: var(--stage);
+}
+.stage {
   position: relative;
   isolation: isolate;
   min-height: 100dvh;
@@ -54,15 +60,15 @@
   background: var(--stage);
   transition: background-color 0.5s;
 }
-.stage[data-level="medium"] {
+:is(.stage, .stage-chip)[data-level="medium"] {
   --stage: #1c62c4;
   --stage-deep: #11458f;
 }
-.stage[data-level="hard"] {
+:is(.stage, .stage-chip)[data-level="hard"] {
   --stage: #b4480a;
   --stage-deep: #853203;
 }
-.stage[data-level="expert"] {
+:is(.stage, .stage-chip)[data-level="expert"] {
   --stage: #6a2aa8;
   --stage-deep: #4b1a7c;
 }

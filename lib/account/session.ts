@@ -1,5 +1,6 @@
 // Сессия игрока лежит в httpOnly-куках: код в браузере прочитать её не может.
 import { cookies, headers } from "next/headers";
+import { BadRequest } from "@/lib/sudoku/service";
 import {
   fetchUser,
   isConfigured,
@@ -80,3 +81,10 @@ export async function getSession(): Promise<Session | null> {
 
 export const getOrCreateSession = async (): Promise<Session> =>
   (await getSession()) ?? saveSession(await signInAsGuest(await clientIp()));
+
+/** Для действий, которые без аккаунта невозможны. */
+export async function requireSession(): Promise<Session> {
+  const session = await getSession();
+  if (!session) throw new BadRequest("No account");
+  return session;
+}

@@ -1,4 +1,5 @@
 // Запросы к Supabase. Только для сервера: здесь используется секретный ключ.
+import type { JoinResult, RoomListItem, RoomState } from "@/lib/rooms/types";
 import type { Level } from "@/lib/sudoku/levels";
 
 export class SupabaseError extends Error {
@@ -120,3 +121,16 @@ export const finishGame = (game: string, user: string, puzzle: string, elapsed: 
     p_puzzle: puzzle,
     p_elapsed: elapsed,
   });
+
+export const listRooms = (user: string) => rpc<RoomListItem[]>("list_rooms", { p_user: user });
+
+export const createRoom = (user: string, name: string, level: Level, isPrivate: boolean) =>
+  rpc<string>("create_room", { p_user: user, p_name: name, p_level: level, p_private: isPrivate });
+
+export const joinRoom = (room: string, user: string, code: string | null) =>
+  rpc<JoinResult>("join_room", { p_room: room, p_user: user, p_code: code });
+
+export const roomState = (room: string, user: string) =>
+  rpc<RoomState | null>("room_state", { p_room: room, p_user: user });
+
+export const leaveRoom = (user: string) => rpc<null>("leave_room", { p_user: user });

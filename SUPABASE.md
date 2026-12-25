@@ -8,6 +8,7 @@
 1. На https://supabase.com создайте проект (New project). Пароль базы сохраните у себя.
 2. Откройте SQL Editor, вставьте весь файл `supabase/migrations/0001_accounts.sql`, нажмите Run.
    Должно появиться «Success». Запускать нужно один раз.
+3. Так же выполните `supabase/migrations/0002_rooms.sql`, это таблицы комнат.
 
 ## 2. Гостевой вход
 
