@@ -11,7 +11,7 @@ const isGrid = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9]{81}$/.test(value);
 
 /** Сервер сам решает поле по исходным цифрам, поэтому хранить решение не нужно. */
-function solutionFor(puzzle: string): number[] {
+export function solutionFor(puzzle: string): number[] {
   const known = cache.get(puzzle);
   if (known) return known;
 

@@ -7,6 +7,8 @@ export type Game = {
   version: 1;
   /** Номер партии в базе. null, если играли без аккаунта. */
   id?: string | null;
+  /** Метка одиночного поля, без неё сервер не проверяет ходы. */
+  ticket?: string;
   level: Level;
   puzzle: string;
   /** Текущее поле вместе с исходными цифрами. */
@@ -40,10 +42,16 @@ export type Action =
   | { type: "resume" }
   | { type: "recorded"; isRecord: boolean; counted: boolean };
 
-export function createGame(level: Level, puzzle: string, id: string | null = null): Game {
+export function createGame(
+  level: Level,
+  puzzle: string,
+  id: string | null = null,
+  ticket?: string,
+): Game {
   return {
     version: 1,
     id,
+    ticket,
     level,
     puzzle,
     values: puzzle,

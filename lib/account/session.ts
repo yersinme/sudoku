@@ -4,12 +4,14 @@ import { BadRequest } from "@/lib/sudoku/service";
 import {
   fetchUser,
   isConfigured,
+  publicKeys,
   refreshTokens,
   signInAsGuest,
   SupabaseError,
   type Tokens,
   type User,
 } from "@/lib/supabase/api";
+import { verifyToken } from "./token";
 
 const ACCESS = "sudoku_access";
 const REFRESH = "sudoku_refresh";
@@ -52,6 +54,12 @@ function isFresh(token: string): boolean {
   }
 }
 
+/** Обычно хватает проверки подписи. Если не вышло, решает Supabase. */
+async function userFor(token: string): Promise<User> {
+  const claims = verifyToken(token, await publicKeys().catch(() => []));
+  return claims ? { id: claims.sub, is_anonymous: claims.is_anonymous } : fetchUser(token);
+}
+
 /**
  * Текущий игрок или null. Если Supabase не отвечает, бросает ошибку, а не считает
  * игрока вышедшим: иначе короткий сбой стоил бы гостю аккаунта.
@@ -64,7 +72,7 @@ export async function getSession(): Promise<Session | null> {
 
   if (access && isFresh(access)) {
     try {
-      return { user: await fetchUser(access), token: access };
+      return { user: await userFor(access), token: access };
     } catch (error) {
       if (!(error instanceof SupabaseError && error.sessionIsDead)) throw error;
     }

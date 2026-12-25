@@ -14,7 +14,7 @@ export async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const fetchPuzzle = (level: Level) =>
-  post<{ puzzle: string; id: string | null }>("/api/game/new", { level });
+  post<{ puzzle: string; id: string | null; ticket?: string }>("/api/game/new", { level });
 
 export type CheckReply = {
   wrong: number[];
@@ -23,12 +23,19 @@ export type CheckReply = {
   result?: (LevelRecord & { isRecord: boolean }) | null;
 };
 
-export const fetchCheck = ({ id, puzzle, values, elapsed }: Game) =>
-  post<CheckReply>("/api/game/check", { gameId: id, puzzle, board: values, elapsed });
+export const fetchCheck = ({ id, ticket, puzzle, values, elapsed }: Game) =>
+  post<CheckReply>("/api/game/check", {
+    gameId: id,
+    ticket,
+    puzzle,
+    board: values,
+    elapsed,
+  });
 
-export const fetchHint = ({ id, puzzle, values }: Game, cell: number) =>
+export const fetchHint = ({ id, ticket, puzzle, values }: Game, cell: number) =>
   post<{ cell: number; value: number }>("/api/game/hint", {
     gameId: id,
+    ticket,
     puzzle,
     board: values,
     cell,

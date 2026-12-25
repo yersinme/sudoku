@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/account/session";
 import { jsonRoute } from "@/lib/api";
+import { ticketFor } from "@/lib/solo";
 import { generate } from "@/lib/sudoku/generator";
 import { isLevel, type Level } from "@/lib/sudoku/levels";
 import { BadRequest } from "@/lib/sudoku/service";
@@ -20,5 +21,5 @@ export const POST = jsonRoute(async (input) => {
   const level = (input as { level?: unknown } | null)?.level;
   if (!isLevel(level)) throw new BadRequest("Unknown level");
   const puzzle = generate(level);
-  return { puzzle, id: await register(level, puzzle) };
+  return { puzzle, ticket: ticketFor(puzzle), id: await register(level, puzzle) };
 });

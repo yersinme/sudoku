@@ -1,10 +1,12 @@
 import { getSession } from "@/lib/account/session";
 import { jsonRoute } from "@/lib/api";
+import { requireSolo } from "@/lib/solo";
 import { checkBoard, gameIdFrom } from "@/lib/sudoku/service";
 import { finishGame } from "@/lib/supabase/api";
 
 export const POST = jsonRoute(async (input) => {
   const checked = checkBoard(input);
+  await requireSolo(input);
   const id = gameIdFrom(input);
   if (!checked.solved || !id) return checked;
 

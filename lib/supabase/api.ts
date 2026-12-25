@@ -1,5 +1,6 @@
 // Запросы к Supabase. Только для сервера: здесь используется секретный ключ.
-import type { JoinResult, RoomListItem, RoomState } from "@/lib/rooms/types";
+import type { PublicKey } from "@/lib/account/token";
+import type { JoinResult, MoveReply, RoomListItem, RoomState } from "@/lib/rooms/types";
 import type { Level } from "@/lib/sudoku/levels";
 
 export class SupabaseError extends Error {
@@ -134,3 +135,51 @@ export const roomState = (room: string, user: string) =>
   rpc<RoomState | null>("room_state", { p_room: room, p_user: user });
 
 export const leaveRoom = (user: string) => rpc<null>("leave_room", { p_user: user });
+
+export const setReady = (
+  room: string,
+  user: string,
+  ready: boolean,
+  level: Level,
+  puzzle: string,
+  solution: string,
+) =>
+  rpc<RoomState | null>("set_ready", {
+    p_room: room,
+    p_user: user,
+    p_ready: ready,
+    p_level: level,
+    p_puzzle: puzzle,
+    p_solution: solution,
+  });
+
+export const battleMove = (
+  room: string,
+  user: string,
+  battle: string,
+  cell: number,
+  value: number,
+) =>
+  rpc<MoveReply>("battle_move", {
+    p_room: room,
+    p_user: user,
+    p_battle: battle,
+    p_cell: cell,
+    p_value: value,
+  });
+
+export const ownsPuzzle = (user: string, puzzle: string) =>
+  rpc<boolean>("owns_puzzle", { p_user: user, p_puzzle: puzzle });
+
+let keys: { list: PublicKey[]; until: number } | null = null;
+
+/** Открытые ключи Supabase для проверки токенов. Меняются редко, поэтому помним 10 минут. */
+export async function publicKeys(): Promise<PublicKey[]> {
+  if (!keys || keys.until < Date.now()) {
+    const reply = await call<{ keys?: PublicKey[] }>("/auth/v1/.well-known/jwks.json", {
+      method: "GET",
+    });
+    keys = { list: reply.keys ?? [], until: Date.now() + 600_000 };
+  }
+  return keys.list;
+}

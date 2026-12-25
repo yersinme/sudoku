@@ -9,6 +9,7 @@
 2. Откройте SQL Editor, вставьте весь файл `supabase/migrations/0001_accounts.sql`, нажмите Run.
    Должно появиться «Success». Запускать нужно один раз.
 3. Так же выполните `supabase/migrations/0002_rooms.sql`, это таблицы комнат.
+4. Затем `supabase/migrations/0003_battles.sql`, это таблицы и правила батла.
 
 ## 2. Гостевой вход
 

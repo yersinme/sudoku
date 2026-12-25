@@ -10,15 +10,9 @@ import { LEVEL_INFO } from "@/lib/sudoku/levels";
 import { Board } from "./Board";
 import { Confetti } from "./Confetti";
 import { Icon } from "./Icon";
+import { Keypad } from "./Keypad";
+import { cellFromArrow, digitFromCode } from "./keys";
 import { useGame } from "./useGame";
-
-const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-const ARROWS: Record<string, [number, number]> = {
-  ArrowUp: [-1, 0],
-  ArrowDown: [1, 0],
-  ArrowLeft: [0, -1],
-  ArrowRight: [0, 1],
-};
 
 const toolClass =
   "chunky flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[0.8125rem] sm:text-sm";
@@ -65,16 +59,14 @@ export function GameScreen({ initial, onNewGame }: Props) {
     if (code === "KeyP") return togglePause();
     if (!playing) return;
 
-    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code);
+    const digit = digitFromCode(code);
+    const next = cellFromArrow(code, selected);
     if (digit) {
       event.preventDefault();
-      enter(Number(digit[1]), noteMode || event.shiftKey);
-    } else if (ARROWS[code]) {
+      enter(digit, noteMode || event.shiftKey);
+    } else if (next !== null) {
       event.preventDefault();
-      const [dr, dc] = ARROWS[code];
-      const row = (Math.floor(selected / 9) + dr + 9) % 9;
-      const col = ((selected % 9) + dc + 9) % 9;
-      setSelected(row * 9 + col);
+      setSelected(next);
     } else if (code === "Backspace" || code === "Delete") {
       event.preventDefault();
       dispatch({ type: "erase", cell: selected });
@@ -151,7 +143,9 @@ export function GameScreen({ initial, onNewGame }: Props) {
 
           {uncounted && game.status !== "solved" && (
             <p className="text-sm">
-              Эта партия начата без аккаунта и в рекорды не попадёт. Новое поле засчитается.
+              {game.ticket
+                ? "Эта партия начата без аккаунта и в рекорды не попадёт. Новое поле засчитается."
+                : "Эту старую партию сервер уже не проверит. Начните новое поле."}
             </p>
           )}
 
@@ -188,27 +182,12 @@ export function GameScreen({ initial, onNewGame }: Props) {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-9 gap-1.5 lg:grid-cols-3 lg:gap-x-2.5 lg:gap-y-3.5">
-                {DIGITS.map((digit) => {
-                  const rest = left(digit);
-                  return (
-                    <button
-                      key={digit}
-                      type="button"
-                      data-digit={digit}
-                      disabled={!playing || locked || rest <= 0}
-                      onClick={() => enter(digit, noteMode)}
-                      aria-label={`${noteMode ? "Заметка" : "Цифра"} ${digit}, осталось ${Math.max(rest, 0)}`}
-                      className={`chunky flex min-h-15 flex-col items-center justify-center rounded-xl lg:min-h-18 ${
-                        noteMode ? "text-(--digit)" : "chunky-digit"
-                      }`}
-                    >
-                      <span className="text-2xl leading-none font-extrabold lg:text-3xl">{digit}</span>
-                      <span className="mt-1 text-xs font-bold">{Math.max(rest, 0)}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <Keypad
+                noteMode={noteMode}
+                disabled={!playing || locked}
+                left={left}
+                onDigit={(digit) => enter(digit, noteMode)}
+              />
               <div className="mt-1 grid grid-cols-4 gap-1.5 lg:grid-cols-2 lg:gap-x-2.5 lg:gap-y-3.5">
                 <button
                   type="button"

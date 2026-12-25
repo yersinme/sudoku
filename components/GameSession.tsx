@@ -22,7 +22,8 @@ export function GameSession({ level }: { level: Level }) {
     loadAccount()
       .then(() => fetchPuzzle(level))
       .then(
-        ({ puzzle, id }) => !cancelled && setGame(createGame(level, puzzle, id)),
+        ({ puzzle, id, ticket }) =>
+          !cancelled && setGame(createGame(level, puzzle, id, ticket)),
         () => !cancelled && setFailed(true),
       );
     return () => {
