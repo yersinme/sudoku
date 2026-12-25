@@ -13,3 +13,6 @@ npm-debug.log*
 
 # Настройки редактора
 .idea/
+
+# Локальные настройки Claude Code
+.claude/

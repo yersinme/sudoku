@@ -16,7 +16,7 @@ const ARROWS: Record<string, [number, number]> = {
 };
 
 const toolClass =
-  "min-h-12 rounded-md border border-line bg-sheet px-2 py-2 font-medium hover:bg-peer disabled:opacity-45 disabled:hover:bg-sheet";
+  "min-h-12 rounded-md border border-line bg-sheet px-1 py-2 font-medium hover:bg-peer disabled:opacity-45 disabled:hover:bg-sheet";
 const mainClass = "min-h-12 rounded-md bg-pen px-5 py-3 font-semibold text-on-pen hover:opacity-90";
 
 type Props = { initial: Game; onNewGame: () => void };
@@ -105,7 +105,7 @@ export function GameScreen({ initial, onNewGame }: Props) {
         </div>
       </header>
 
-      <div className="mt-4 grid justify-center gap-5 lg:grid-cols-[minmax(0,35rem)_minmax(0,20rem)] lg:justify-between lg:gap-10">
+      <div className="mt-4 grid grid-cols-[minmax(0,35rem)] justify-center gap-5 lg:grid-cols-[minmax(0,35rem)_minmax(0,20rem)] lg:justify-between lg:gap-10">
         <div className="relative w-full max-w-140">
           {paused ? (
             <div className="flex aspect-square w-full flex-col items-center justify-center gap-5 rounded-lg border-2 border-ink bg-sheet">
@@ -173,13 +173,13 @@ export function GameScreen({ initial, onNewGame }: Props) {
                   );
                 })}
               </div>
-              <div className="grid grid-cols-4 gap-1.5 text-sm sm:text-base lg:grid-cols-2 lg:gap-2">
+              <div className="grid grid-cols-4 gap-1.5 text-[0.8125rem] sm:text-base lg:grid-cols-2 lg:gap-2">
                 <button
                   type="button"
                   aria-pressed={noteMode}
                   disabled={!playing}
                   onClick={() => setNoteMode(!noteMode)}
-                  className={noteMode ? `${mainClass} px-2 py-2` : toolClass}
+                  className={noteMode ? "min-h-12 rounded-md bg-pen px-1 py-2 font-semibold text-on-pen" : toolClass}
                 >
                   Заметки
                 </button>
