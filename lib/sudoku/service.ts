@@ -69,3 +69,9 @@ export function getHint(input: unknown): HintResult {
   }
   return { cell, value: solution[cell] };
 }
+
+/** Номер партии из запроса. У партий без аккаунта его нет. */
+export function gameIdFrom(input: unknown): string | null {
+  const id = (input as { gameId?: unknown } | null)?.gameId;
+  return typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}

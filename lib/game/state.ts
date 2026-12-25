@@ -5,6 +5,8 @@ type Change = { cell: number; value: string; notes: number };
 
 export type Game = {
   version: 1;
+  /** Номер партии в базе. null, если играли без аккаунта. */
+  id?: string | null;
   level: Level;
   puzzle: string;
   /** Текущее поле вместе с исходными цифрами. */
@@ -22,6 +24,8 @@ export type Game = {
   lastMove: number | null;
   /** null, пока результат не записан в рекорды. */
   isRecord: boolean | null;
+  /** Начислены ли очки. */
+  counted?: boolean;
 };
 
 export type Action =
@@ -34,11 +38,12 @@ export type Action =
   | { type: "tick"; ms: number }
   | { type: "pause" }
   | { type: "resume" }
-  | { type: "recorded"; isRecord: boolean };
+  | { type: "recorded"; isRecord: boolean; counted: boolean };
 
-export function createGame(level: Level, puzzle: string): Game {
+export function createGame(level: Level, puzzle: string, id: string | null = null): Game {
   return {
     version: 1,
+    id,
     level,
     puzzle,
     values: puzzle,
@@ -84,7 +89,9 @@ function write(game: Game, cell: number, value: number, keepHistory: boolean): G
 }
 
 export function reduce(game: Game, action: Action): Game {
-  if (action.type === "recorded") return { ...game, isRecord: action.isRecord };
+  if (action.type === "recorded") {
+    return { ...game, isRecord: action.isRecord, counted: action.counted };
+  }
   if (action.type === "checked") {
     if (game.status === "solved") return game;
     const isMistake = action.move !== null && action.wrong.includes(action.move);

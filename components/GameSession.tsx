@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { loadAccount } from "@/lib/account/client";
 import { fetchPuzzle } from "@/lib/game/client";
 import { createGame, type Game } from "@/lib/game/state";
 import { loadGame } from "@/lib/game/storage";
@@ -17,10 +18,13 @@ export function GameSession({ level }: { level: Level }) {
   useEffect(() => {
     if (!waiting) return;
     let cancelled = false;
-    fetchPuzzle(level).then(
-      ({ puzzle }) => !cancelled && setGame(createGame(level, puzzle)),
-      () => !cancelled && setFailed(true),
-    );
+    // Сначала аккаунт, чтобы сервер записал партию за игроком.
+    loadAccount()
+      .then(() => fetchPuzzle(level))
+      .then(
+        ({ puzzle, id }) => !cancelled && setGame(createGame(level, puzzle, id)),
+        () => !cancelled && setFailed(true),
+      );
     return () => {
       cancelled = true;
     };

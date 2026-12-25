@@ -1,0 +1,122 @@
+// Запросы к Supabase. Только для сервера: здесь используется секретный ключ.
+import type { Level } from "@/lib/sudoku/levels";
+
+export class SupabaseError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string) {
+    super(`Supabase ${status} ${code}`);
+    this.status = status;
+    this.code = code;
+  }
+
+  /** Supabase ясно сказал, что сессия недействительна (а не просто не ответил). */
+  get sessionIsDead() {
+    return [400, 401, 403, 404].includes(this.status);
+  }
+}
+
+export const isConfigured = () =>
+  Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY);
+
+const baseUrl = () => process.env.SUPABASE_URL!.replace(/\/+$/, "");
+
+type Options = { method?: string; body?: unknown; token?: string; ip?: string | null };
+
+async function call<T>(path: string, { method = "POST", body, token, ip }: Options): Promise<T> {
+  const headers: Record<string, string> = { apikey: process.env.SUPABASE_SECRET_KEY! };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  // Без адреса игрока лимит гостевых входов был бы один на всех.
+  if (ip) headers["Sb-Forwarded-For"] = ip;
+
+  let response: Response;
+  try {
+    response = await fetch(baseUrl() + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    throw new SupabaseError(503, "unreachable");
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new SupabaseError(response.status, String(data?.error_code ?? data?.code ?? "unknown"));
+  }
+  return data as T;
+}
+
+export type User = { id: string; is_anonymous?: boolean };
+export type Tokens = { access_token: string; refresh_token: string; user: User };
+
+export const signInAsGuest = (ip: string | null) =>
+  call<Tokens>("/auth/v1/signup", { body: { data: {} }, ip });
+
+export const refreshTokens = (refresh_token: string, ip: string | null) =>
+  call<Tokens>("/auth/v1/token?grant_type=refresh_token", { body: { refresh_token }, ip });
+
+export const fetchUser = (token: string) =>
+  call<User>("/auth/v1/user", { method: "GET", token });
+
+export const signOut = (token: string) =>
+  call<null>("/auth/v1/logout?scope=local", { token });
+
+export const exchangeCode = (auth_code: string, code_verifier: string, ip: string | null) =>
+  call<Tokens>("/auth/v1/token?grant_type=pkce", { body: { auth_code, code_verifier }, ip });
+
+const googleQuery = (redirectTo: string, challenge: string) =>
+  new URLSearchParams({
+    provider: "google",
+    redirect_to: redirectTo,
+    code_challenge: challenge,
+    code_challenge_method: "s256",
+  });
+
+/** Адрес Google, чтобы привязать его к текущему аккаунту. ID и прогресс остаются. */
+export async function linkGoogleUrl(token: string, redirectTo: string, challenge: string) {
+  const query = googleQuery(redirectTo, challenge);
+  query.set("skip_http_redirect", "true");
+  const { url } = await call<{ url: string }>(`/auth/v1/user/identities/authorize?${query}`, {
+    method: "GET",
+    token,
+  });
+  return url;
+}
+
+/** Адрес, чтобы войти в уже сохранённый аккаунт. */
+export const loginGoogleUrl = (redirectTo: string, challenge: string) =>
+  `${baseUrl()}/auth/v1/authorize?${googleQuery(redirectTo, challenge)}`;
+
+const rpc = <T>(name: string, args: Record<string, unknown>) =>
+  call<T>(`/rest/v1/rpc/${name}`, { body: args });
+
+export type LevelResult = { best: number | null; solved: number };
+export type AccountRow = {
+  publicId: string;
+  nick: string;
+  records: Partial<Record<Level, LevelResult>>;
+};
+export type FinishResult = LevelResult & { isRecord: boolean };
+
+export const getAccount = (user: string) => rpc<AccountRow>("get_account", { p_user: user });
+
+export const setNick = (user: string, nick: string) =>
+  rpc<string | null>("set_nick", { p_user: user, p_nick: nick });
+
+export const startGame = (user: string, level: Level, puzzle: string) =>
+  rpc<string>("start_game", { p_user: user, p_level: level, p_puzzle: puzzle });
+
+export const countHint = (game: string, user: string, puzzle: string) =>
+  rpc<boolean>("use_hint", { p_game: game, p_user: user, p_puzzle: puzzle });
+
+export const finishGame = (game: string, user: string, puzzle: string, elapsed: number) =>
+  rpc<FinishResult | null>("finish_game", {
+    p_game: game,
+    p_user: user,
+    p_puzzle: puzzle,
+    p_elapsed: elapsed,
+  });

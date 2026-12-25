@@ -1,14 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { fetchCheck, fetchHint } from "@/lib/game/client";
+import { loadAccount } from "@/lib/account/client";
+import { fetchCheck, fetchHint, type CheckReply } from "@/lib/game/client";
 import { reduce, type Game } from "@/lib/game/state";
 import { playLine, playMistake, playWin } from "@/lib/game/sound";
-import { addResult, saveGame } from "@/lib/game/storage";
+import { addResult, saveGame, saveRecord } from "@/lib/game/storage";
 import { completedCells } from "@/lib/sudoku/geometry";
 
 /** Волна по закрытой строке, столбцу или квадрату. */
 export type Wave = { id: number; from: number; cells: number[] };
+
+/** Записывает победу: в аккаунт или, если он не подключён, в браузер. */
+async function record(game: Game, result: CheckReply["result"]) {
+  if (result) {
+    saveRecord(game.level, result);
+    return { isRecord: result.isRecord, counted: true };
+  }
+  const { status } = await loadAccount();
+  if (status === "off") return { isRecord: addResult(game), counted: true };
+  return { isRecord: false, counted: false };
+}
 
 export function useGame(initial: Game) {
   const [game, dispatch] = useReducer(reduce, initial);
@@ -16,38 +28,41 @@ export function useGame(initial: Game) {
   const [hintBusy, setHintBusy] = useState(false);
   const [wave, setWave] = useState<Wave | null>(null);
   const lastSent = useRef(initial.puzzle);
-  const { puzzle, values, lastMove, status, isRecord } = game;
+  const recorded = useRef(false);
+  const { status } = game;
 
-  const check = useCallback(
-    async (board: string, move: number | null) => {
-      try {
-        const result = await fetchCheck(puzzle, board);
-        dispatch({ type: "checked", board, move, ...result });
-        setOffline(false);
-        if (result.solved) playWin();
-        if (move === null) return;
-        if (result.wrong.includes(move)) {
-          playMistake();
-          navigator.vibrate?.(120);
-          return;
-        }
-        const cells = completedCells(board, move, result.wrong);
-        if (cells.length === 0) return;
-        setWave((last) => ({ id: (last?.id ?? 0) + 1, from: move, cells }));
-        if (!result.solved) playLine();
-      } catch {
-        setOffline(true);
+  const check = useCallback(async (current: Game, move: number | null) => {
+    const board = current.values;
+    try {
+      const { result: finished, ...result } = await fetchCheck(current);
+      if (result.solved && !recorded.current) {
+        recorded.current = true;
+        dispatch({ type: "recorded", ...(await record(current, finished)) });
       }
-    },
-    [puzzle],
-  );
+      dispatch({ type: "checked", board, move, ...result });
+      setOffline(false);
+      if (result.solved) playWin();
+      if (move === null) return;
+      if (result.wrong.includes(move)) {
+        playMistake();
+        navigator.vibrate?.(120);
+        return;
+      }
+      const cells = completedCells(board, move, result.wrong);
+      if (cells.length === 0) return;
+      setWave((last) => ({ id: (last?.id ?? 0) + 1, from: move, cells }));
+      if (!result.solved) playLine();
+    } catch {
+      setOffline(true);
+    }
+  }, []);
 
   // Каждое изменение поля проверяет сервер.
   useEffect(() => {
-    if (lastSent.current === values) return;
-    lastSent.current = values;
-    void check(values, lastMove);
-  }, [values, lastMove, check]);
+    if (lastSent.current === game.values) return;
+    lastSent.current = game.values;
+    void check(game, game.lastMove);
+  }, [game, check]);
 
   useEffect(() => {
     if (status !== "playing") return;
@@ -72,17 +87,12 @@ export function useGame(initial: Game) {
     saveGame(game);
   }, [game]);
 
-  useEffect(() => {
-    if (status !== "solved" || isRecord !== null) return;
-    dispatch({ type: "recorded", isRecord: addResult(game) });
-  }, [status, isRecord, game]);
-
   /** Возвращает открытую клетку, чтобы её можно было выделить. */
   const hint = async (cell: number) => {
     if (hintBusy || status !== "playing") return null;
     setHintBusy(true);
     try {
-      const result = await fetchHint(puzzle, values, cell);
+      const result = await fetchHint(game, cell);
       dispatch({ type: "hint", ...result });
       setOffline(false);
       return result.cell;
@@ -94,5 +104,5 @@ export function useGame(initial: Game) {
     }
   };
 
-  return { game, dispatch, wave, hint, hintBusy, offline, retry: () => check(values, null) };
+  return { game, dispatch, wave, hint, hintBusy, offline, retry: () => check(game, null) };
 }

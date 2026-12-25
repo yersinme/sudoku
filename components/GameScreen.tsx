@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useAccount } from "@/lib/account/client";
 import { POINTS } from "@/lib/game/progress";
 import { playDigit } from "@/lib/game/sound";
 import { formatTime, isLocked, type Game } from "@/lib/game/state";
@@ -29,6 +30,10 @@ export function GameScreen({ initial, onNewGame }: Props) {
   const [selected, setSelected] = useState(() => Math.max(0, initial.puzzle.indexOf("0")));
   const [noteMode, setNoteMode] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+
+  const { status: accountStatus } = useAccount();
+  // Партию начали, когда аккаунта не было: сервер не сможет её засчитать.
+  const uncounted = !game.id && (accountStatus === "ready" || accountStatus === "error");
 
   const playing = game.status === "playing";
   const paused = game.status === "paused";
@@ -144,6 +149,12 @@ export function GameScreen({ initial, onNewGame }: Props) {
             <span>Подсказки: {game.hints}</span>
           </p>
 
+          {uncounted && game.status !== "solved" && (
+            <p className="text-sm">
+              Эта партия начата без аккаунта и в рекорды не попадёт. Новое поле засчитается.
+            </p>
+          )}
+
           {offline && (
             <div role="alert" className="rounded-2xl bg-white p-4 text-ink">
               <p>Нет связи с сервером, последний ход не проверен.</p>
@@ -157,7 +168,13 @@ export function GameScreen({ initial, onNewGame }: Props) {
             <div role="status" className="rounded-3xl bg-white p-6 text-center text-ink">
               <h2 className="text-4xl font-black">{game.isRecord ? "Рекорд!" : "Решено!"}</h2>
               <p className="mt-2 text-lg">Ваше время: {formatTime(game.elapsed)}</p>
-              <p className="text-lg font-bold">+{POINTS[game.level]} очков</p>
+              {game.counted === false ? (
+                <p className="mt-1 text-muted">
+                  Эту партию начали без аккаунта, поэтому очки не начислены.
+                </p>
+              ) : (
+                <p className="text-lg font-bold">+{POINTS[game.level]} очков</p>
+              )}
               {game.hints > 0 && (
                 <p className="mt-1 text-muted">Игра с подсказками в рекорды не идёт.</p>
               )}

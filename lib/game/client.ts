@@ -1,6 +1,8 @@
 import type { Level } from "@/lib/sudoku/levels";
+import type { Game } from "./state";
+import type { LevelRecord } from "./storage";
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+export async function post<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -12,10 +14,22 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const fetchPuzzle = (level: Level) =>
-  post<{ puzzle: string }>("/api/game/new", { level });
+  post<{ puzzle: string; id: string | null }>("/api/game/new", { level });
 
-export const fetchCheck = (puzzle: string, board: string) =>
-  post<{ wrong: number[]; solved: boolean }>("/api/game/check", { puzzle, board });
+export type CheckReply = {
+  wrong: number[];
+  solved: boolean;
+  /** Есть, только если партия засчитана в аккаунт. */
+  result?: (LevelRecord & { isRecord: boolean }) | null;
+};
 
-export const fetchHint = (puzzle: string, board: string, cell: number) =>
-  post<{ cell: number; value: number }>("/api/game/hint", { puzzle, board, cell });
+export const fetchCheck = ({ id, puzzle, values, elapsed }: Game) =>
+  post<CheckReply>("/api/game/check", { gameId: id, puzzle, board: values, elapsed });
+
+export const fetchHint = ({ id, puzzle, values }: Game, cell: number) =>
+  post<{ cell: number; value: number }>("/api/game/hint", {
+    gameId: id,
+    puzzle,
+    board: values,
+    cell,
+  });

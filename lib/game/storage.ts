@@ -1,9 +1,10 @@
 import { LEVELS, type Level } from "@/lib/sudoku/levels";
 import type { Game } from "./state";
 
-// На шаге 2 рекорды переедут в Supabase. Пока всё хранится в браузере игрока.
+// Незаконченные партии живут только в браузере. Рекорды лежат в Supabase, здесь их копия.
 const gameKey = (level: Level) => `sudoku:game:${level}`;
 const recordKey = (level: Level) => `sudoku:record:${level}`;
+const OWNER_KEY = "sudoku:owner";
 const SOUND_KEY = "sudoku:sound";
 const CHANGED = "sudoku:changed";
 
@@ -38,14 +39,26 @@ export function loadRecord(level: Level): LevelRecord {
   return { best: record?.best ?? null, solved: record?.solved ?? 0 };
 }
 
-/** Записывает решённую игру. Возвращает true, если это новый рекорд. */
+export function saveRecord(level: Level, record: LevelRecord) {
+  write(recordKey(level), { best: record.best, solved: record.solved });
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+/** Сменился аккаунт: партии прежнего игрока новому не засчитались бы. */
+export function adoptOwner(publicId: string) {
+  const owner = read(OWNER_KEY);
+  if (owner === publicId) return;
+  if (owner !== null) {
+    for (const level of LEVELS) localStorage.removeItem(gameKey(level));
+  }
+  write(OWNER_KEY, publicId);
+}
+
+/** Засчитывает игру без аккаунта. Возвращает true, если это новый рекорд. */
 export function addResult(game: Game): boolean {
   const { best, solved } = loadRecord(game.level);
   const isRecord = game.hints === 0 && (best === null || game.elapsed < best);
-  write(recordKey(game.level), {
-    best: isRecord ? game.elapsed : best,
-    solved: solved + 1,
-  });
+  saveRecord(game.level, { best: isRecord ? game.elapsed : best, solved: solved + 1 });
   return isRecord;
 }
 

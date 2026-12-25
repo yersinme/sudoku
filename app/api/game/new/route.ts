@@ -1,10 +1,24 @@
+import { getSession } from "@/lib/account/session";
 import { jsonRoute } from "@/lib/api";
 import { generate } from "@/lib/sudoku/generator";
-import { isLevel } from "@/lib/sudoku/levels";
+import { isLevel, type Level } from "@/lib/sudoku/levels";
 import { BadRequest } from "@/lib/sudoku/service";
+import { startGame } from "@/lib/supabase/api";
 
-export const POST = jsonRoute((input) => {
+/** Записывает партию за игроком. Если база недоступна, играть всё равно можно. */
+async function register(level: Level, puzzle: string): Promise<string | null> {
+  try {
+    const session = await getSession();
+    return session && (await startGame(session.user.id, level, puzzle));
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+export const POST = jsonRoute(async (input) => {
   const level = (input as { level?: unknown } | null)?.level;
   if (!isLevel(level)) throw new BadRequest("Unknown level");
-  return { puzzle: generate(level) };
+  const puzzle = generate(level);
+  return { puzzle, id: await register(level, puzzle) };
 });
