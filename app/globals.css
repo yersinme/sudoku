@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f6f9fd;
+  --rule: #e3ecf7;
+  --sheet: #ffffff;
+  --ink: #1b2433;
+  --pencil: #5d6879;
+  --pen: #1f4fc4;
+  --on-pen: #ffffff;
+  --red: #c92a2a;
+  --hint: #1b7348;
+  --line: #bccbdd;
+  --peer: #eef4fc;
+  --same: #d5e3fa;
+  --picked: #b9d1fa;
+  --bad: #fde4e4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #131925;
+    --rule: #1b2434;
+    --sheet: #1a2232;
+    --ink: #e7ecf5;
+    --pencil: #9aa7bb;
+    --pen: #8fb4ff;
+    --on-pen: #10182a;
+    --red: #ff8b84;
+    --hint: #6fd3a0;
+    --line: #3a4860;
+    --peer: #212c40;
+    --same: #2c3f63;
+    --picked: #3a5588;
+    --bad: #4a2630;
+  }
+}
+
+@theme inline {
+  --font-sans: "Golos Text Variable", system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-pencil: var(--pencil);
+  --color-pen: var(--pen);
+  --color-on-pen: var(--on-pen);
+  --color-red: var(--red);
+  --color-hint: var(--hint);
+  --color-line: var(--line);
+  --color-peer: var(--peer);
+  --color-same: var(--same);
+  --color-picked: var(--picked);
+  --color-bad: var(--bad);
+}
+
+/* Фон как тетрадь в клетку */
+body {
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: 2px;
+}

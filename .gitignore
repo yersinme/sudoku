@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+.DS_Store
+
+# Секреты: в GitHub не попадают
+.env*
+!.env.example
+
+# Настройки редактора
+.idea/
