@@ -4,8 +4,10 @@ import type { Game } from "./state";
 // На шаге 2 рекорды переедут в Supabase. Пока всё хранится в браузере игрока.
 const gameKey = (level: Level) => `sudoku:game:${level}`;
 const recordKey = (level: Level) => `sudoku:record:${level}`;
+const SOUND_KEY = "sudoku:sound";
+const CHANGED = "sudoku:changed";
 
-export type Record = { best: number | null; solved: number };
+export type LevelRecord = { best: number | null; solved: number };
 
 function read(key: string): unknown {
   try {
@@ -31,8 +33,8 @@ export function loadGame(level: Level): Game | null {
 
 export const saveGame = (game: Game) => write(gameKey(game.level), game);
 
-export function loadRecord(level: Level): Record {
-  const record = read(recordKey(level)) as Partial<Record> | null;
+export function loadRecord(level: Level): LevelRecord {
+  const record = read(recordKey(level)) as Partial<LevelRecord> | null;
   return { best: record?.best ?? null, solved: record?.solved ?? 0 };
 }
 
@@ -47,12 +49,19 @@ export function addResult(game: Game): boolean {
   return isRecord;
 }
 
+export const loadSound = () => read(SOUND_KEY) !== false;
+
+export function saveSound(on: boolean) {
+  write(SOUND_KEY, on);
+  window.dispatchEvent(new Event(CHANGED));
+}
+
 /** Для useSyncExternalStore: строка меняется, когда меняются сохранения. */
 export function storageSnapshot(): string {
   try {
-    return LEVELS.map(
-      (l) => `${localStorage.getItem(gameKey(l))}${localStorage.getItem(recordKey(l))}`,
-    ).join();
+    return [SOUND_KEY, ...LEVELS.flatMap((l) => [gameKey(l), recordKey(l)])]
+      .map((key) => localStorage.getItem(key))
+      .join("|");
   } catch {
     return "unavailable";
   }
@@ -60,5 +69,9 @@ export function storageSnapshot(): string {
 
 export function subscribeToStorage(onChange: () => void) {
   window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
+  window.addEventListener(CHANGED, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(CHANGED, onChange);
+  };
 }

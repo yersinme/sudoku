@@ -24,3 +24,11 @@ export const PEERS: number[][] = cells.map((a) =>
       (rowOf(a) === rowOf(b) || colOf(a) === colOf(b) || boxOf(a) === boxOf(b)),
   ),
 );
+
+/** Клетки строк, столбцов и квадратов, которые ход в эту клетку закрыл без ошибок. */
+export function completedCells(board: string, cell: number, wrong: number[]): number[] {
+  const done = UNITS.filter(
+    (unit) => unit.includes(cell) && unit.every((c) => board[c] !== "0" && !wrong.includes(c)),
+  );
+  return [...new Set(done.flat())];
+}

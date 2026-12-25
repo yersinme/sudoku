@@ -3,12 +3,18 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { fetchCheck, fetchHint } from "@/lib/game/client";
 import { reduce, type Game } from "@/lib/game/state";
+import { playLine, playMistake, playWin } from "@/lib/game/sound";
 import { addResult, saveGame } from "@/lib/game/storage";
+import { completedCells } from "@/lib/sudoku/geometry";
+
+/** Волна по закрытой строке, столбцу или квадрату. */
+export type Wave = { id: number; from: number; cells: number[] };
 
 export function useGame(initial: Game) {
   const [game, dispatch] = useReducer(reduce, initial);
   const [offline, setOffline] = useState(false);
   const [hintBusy, setHintBusy] = useState(false);
+  const [wave, setWave] = useState<Wave | null>(null);
   const lastSent = useRef(initial.puzzle);
   const { puzzle, values, lastMove, status, isRecord } = game;
 
@@ -18,6 +24,17 @@ export function useGame(initial: Game) {
         const result = await fetchCheck(puzzle, board);
         dispatch({ type: "checked", board, move, ...result });
         setOffline(false);
+        if (result.solved) playWin();
+        if (move === null) return;
+        if (result.wrong.includes(move)) {
+          playMistake();
+          navigator.vibrate?.(120);
+          return;
+        }
+        const cells = completedCells(board, move, result.wrong);
+        if (cells.length === 0) return;
+        setWave((last) => ({ id: (last?.id ?? 0) + 1, from: move, cells }));
+        if (!result.solved) playLine();
       } catch {
         setOffline(true);
       }
@@ -77,5 +94,5 @@ export function useGame(initial: Game) {
     }
   };
 
-  return { game, dispatch, hint, hintBusy, offline, retry: () => check(values, null) };
+  return { game, dispatch, wave, hint, hintBusy, offline, retry: () => check(values, null) };
 }

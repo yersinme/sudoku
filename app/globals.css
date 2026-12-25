@@ -1,73 +1,164 @@
 @import "tailwindcss";
 
-:root {
-  --paper: #f6f9fd;
-  --rule: #e3ecf7;
-  --sheet: #ffffff;
-  --ink: #1b2433;
-  --pencil: #5d6879;
-  --pen: #1f4fc4;
-  --on-pen: #ffffff;
-  --red: #c92a2a;
-  --hint: #1b7348;
-  --line: #bccbdd;
-  --peer: #eef4fc;
-  --same: #d5e3fa;
-  --picked: #b9d1fa;
-  --bad: #fde4e4;
+@font-face {
+  font-family: "Golos Text";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./fonts/golos-text-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: "Golos Text";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./fonts/golos-text-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Golos Text";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./fonts/golos-text-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-048F, U+0492-04AF, U+04B2-052F;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #131925;
-    --rule: #1b2434;
-    --sheet: #1a2232;
-    --ink: #e7ecf5;
-    --pencil: #9aa7bb;
-    --pen: #8fb4ff;
-    --on-pen: #10182a;
-    --red: #ff8b84;
-    --hint: #6fd3a0;
-    --line: #3a4860;
-    --peer: #212c40;
-    --same: #2c3f63;
-    --picked: #3a5588;
-    --bad: #4a2630;
-  }
+:root {
+  --ink: #17202e;
+  --muted: #566176;
+  --gold: #ffd23f;
+  --gold-edge: #cf9500;
+  --bad: #c81e3a;
 }
 
 @theme inline {
-  --font-sans: "Golos Text Variable", system-ui, sans-serif;
-  --color-paper: var(--paper);
-  --color-sheet: var(--sheet);
+  --font-sans: "Golos Text", system-ui, sans-serif;
   --color-ink: var(--ink);
-  --color-pencil: var(--pencil);
-  --color-pen: var(--pen);
-  --color-on-pen: var(--on-pen);
-  --color-red: var(--red);
-  --color-hint: var(--hint);
-  --color-line: var(--line);
-  --color-peer: var(--peer);
-  --color-same: var(--same);
-  --color-picked: var(--picked);
+  --color-muted: var(--muted);
+  --color-gold: var(--gold);
   --color-bad: var(--bad);
+  --color-stage: var(--stage);
+  --color-stage-deep: var(--stage-deep);
 }
 
-/* Фон как тетрадь в клетку */
-body {
+/* В слое components, чтобы классы Tailwind могли уточнять эти стили */
+@layer components {
+/* У каждого уровня свой цвет сцены */
+.stage {
+  --stage: #0d7a58;
+  --stage-deep: #075a40;
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  overflow-x: clip;
+  color: #fff;
+  background: var(--stage);
+  transition: background-color 0.5s;
+}
+.stage[data-level="medium"] {
+  --stage: #1c62c4;
+  --stage-deep: #11458f;
+}
+.stage[data-level="hard"] {
+  --stage: #b4480a;
+  --stage-deep: #853203;
+}
+.stage[data-level="expert"] {
+  --stage: #6a2aa8;
+  --stage-deep: #4b1a7c;
+}
+/* Медленно плывущее поле из квадратов */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-conic-gradient(var(--stage-deep) 0 25%, transparent 0 50%) 0 0 / 144px 144px;
+  opacity: 0.28;
+  animation: drift 24s linear infinite;
+}
+
+/* У каждой цифры свой цвет */
+[data-digit="1"] { --digit: #d02f69; }
+[data-digit="2"] { --digit: #d9510b; }
+[data-digit="3"] { --digit: #a87400; }
+[data-digit="4"] { --digit: #558a0c; }
+[data-digit="5"] { --digit: #0f8468; }
+[data-digit="6"] { --digit: #127fa5; }
+[data-digit="7"] { --digit: #3556d8; }
+[data-digit="8"] { --digit: #8a3fd1; }
+[data-digit="9"] { --digit: #7b4b2c; }
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.24em;
+  color: #fff;
+  font-weight: 800;
+  line-height: 1;
+  background: var(--digit);
+  box-shadow: inset 0 -0.13em 0 rgb(0 0 0 / 0.24);
+}
+
+/* Объёмная кнопка: при нажатии уходит вниз */
+.chunky {
+  --edge: #b9c2d0;
   color: var(--ink);
-  background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--rule) 1px, transparent 1px),
-    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background: #fff;
+  border-radius: 1rem;
+  font-weight: 700;
+  box-shadow: 0 5px 0 var(--edge);
+  transition: transform 0.08s, box-shadow 0.08s;
+  touch-action: manipulation;
+  user-select: none;
+}
+.chunky:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--edge);
+}
+.chunky:disabled {
+  opacity: 0.45;
+}
+.chunky-gold {
+  --edge: var(--gold-edge);
+  background: var(--gold);
+}
+.chunky-digit {
+  --edge: color-mix(in srgb, var(--digit) 65%, black);
+  color: #fff;
+  background: var(--digit);
 }
 
-button:not(:disabled) {
-  cursor: pointer;
 }
+
+.pop { animation: pop 0.28s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.shake { animation: shake 0.4s; }
+.wave { animation: wave 0.6s both; }
+.confetti { animation: fall 2.8s cubic-bezier(0.3, 0.2, 0.7, 1) both; }
+
+@keyframes drift { to { background-position: 144px 144px; } }
+@keyframes pop { from { transform: scale(0.4); } }
+@keyframes shake {
+  20%, 60% { transform: translateX(-14%); }
+  40%, 80% { transform: translateX(14%); }
+}
+@keyframes wave {
+  0%, 100% { opacity: 0; transform: scale(0.6); }
+  45% { opacity: 0.9; transform: scale(1); }
+}
+@keyframes fall {
+  from { transform: translateY(-15vh) rotate(0deg); }
+  to { transform: translateY(115vh) rotate(var(--spin)); }
+}
+
+button:not(:disabled) { cursor: pointer; }
 
 :focus-visible {
-  outline: 3px solid var(--pen);
-  outline-offset: 2px;
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+  .confetti, .wave { display: none; }
 }

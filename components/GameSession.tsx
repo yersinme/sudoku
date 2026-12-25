@@ -37,16 +37,16 @@ export function GameSession({ level }: { level: Level }) {
           <button
             type="button"
             onClick={() => setFailed(false)}
-            className="mt-4 rounded-md bg-pen px-5 py-3 font-semibold text-on-pen"
+            className="chunky chunky-gold mt-5 px-6 py-4 text-lg"
           >
             Попробовать снова
           </button>
-          <Link href="/" className="mt-4 block text-pen underline underline-offset-4">
-            К выбору уровня
+          <Link href="/" className="mt-6 block font-bold underline underline-offset-4">
+            На главную
           </Link>
         </>
       ) : (
-        <p className="text-pencil">Составляем поле…</p>
+        <p className="text-xl font-bold">Составляем поле…</p>
       )}
     </main>
   );

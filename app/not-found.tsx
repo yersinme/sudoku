@@ -2,11 +2,13 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="mx-auto max-w-xl px-4 py-16">
-      <h1 className="text-3xl font-bold">Такой страницы нет</h1>
-      <Link href="/" className="mt-4 inline-block text-pen underline underline-offset-4">
-        К выбору уровня
-      </Link>
-    </main>
+    <div className="stage" data-level="expert">
+      <main className="mx-auto max-w-md px-5 py-20 text-center">
+        <h1 className="text-3xl font-black">Такой страницы нет</h1>
+        <Link href="/" className="chunky chunky-gold mt-8 inline-block px-8 py-4">
+          На главную
+        </Link>
+      </main>
+    </div>
   );
 }

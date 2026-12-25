@@ -13,5 +13,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function GamePage({ params }: Props) {
   const { level } = await params;
   if (!isLevel(level)) notFound();
-  return <GameLoader level={level} />;
+  return (
+    <div className="stage" data-level={level}>
+      <GameLoader level={level} />
+    </div>
+  );
 }
