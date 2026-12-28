@@ -17,6 +17,7 @@ import type { RoomInside, RoomOutside, RoomPlayer, RoomState } from "@/lib/rooms
 import { LEVEL_INFO } from "@/lib/sudoku/levels";
 import { Battle } from "./Battle";
 import { CodeForm } from "./CodeForm";
+import { InviteFriends } from "./InviteFriends";
 import { Icon } from "./Icon";
 import { Tile } from "./Tile";
 
@@ -236,7 +237,7 @@ function Inside({ id, room, apply }: InsideProps) {
   return (
     <>
       <section aria-label="Игроки" className={cardClass}>
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-1 gap-3">
           <Seat player={host} digit={7} role="Хозяин" />
           <Seat player={guest} digit={2} role="Соперник" />
         </ul>
@@ -255,7 +256,7 @@ function Inside({ id, room, apply }: InsideProps) {
             onClick={invite}
             className="chunky chunky-gold w-full py-4 text-lg"
           >
-            {copied ? "Ссылка скопирована" : "Пригласить друга"}
+            {copied ? "Ссылка скопирована" : "Пригласить по ссылке"}
           </button>
           {room.code && (
             <p className="mt-4 text-center text-sm text-muted">
@@ -264,6 +265,7 @@ function Inside({ id, room, apply }: InsideProps) {
           )}
         </section>
       )}
+      {!guest && <InviteFriends />}
 
       {guest && (
         <div className="text-center">

@@ -3,14 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { createRoom } from "@/lib/rooms/client";
 import { cleanRoomName } from "@/lib/rooms/input";
-import { LEVEL_INFO, LEVELS, type Level } from "@/lib/sudoku/levels";
+import type { Level } from "@/lib/sudoku/levels";
+import { choice, LevelPicker } from "./LevelPicker";
 
 type Props = { nick: string; onCreated: (id: string) => void; onCancel: () => void };
-
-const choice = (active: boolean) =>
-  `rounded-xl border-2 px-2 py-3 font-bold ${
-    active ? "border-ink bg-gold" : "border-slate-300 hover:bg-slate-100"
-  }`;
 
 export function CreateRoom({ nick, onCreated, onCancel }: Props) {
   const [name, setName] = useState(nick);
@@ -46,22 +42,7 @@ export function CreateRoom({ nick, onCreated, onCancel }: Props) {
         autoComplete="off"
         className="mt-1 w-full rounded-xl border-2 border-slate-300 px-4 py-3 text-lg font-bold outline-offset-0 focus-visible:outline-ink"
       />
-      <fieldset className="mt-4">
-        <legend className="font-bold">Уровень</legend>
-        <div className="mt-1 grid grid-cols-2 gap-2">
-          {LEVELS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              aria-pressed={l === level}
-              onClick={() => setLevel(l)}
-              className={choice(l === level)}
-            >
-              {LEVEL_INFO[l].name}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <LevelPicker level={level} onChange={setLevel} />
       <fieldset className="mt-4">
         <legend className="font-bold">Кто может войти</legend>
         <div className="mt-1 grid grid-cols-2 gap-2">

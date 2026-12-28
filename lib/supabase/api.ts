@@ -1,5 +1,6 @@
 // Запросы к Supabase. Только для сервера: здесь используется секретный ключ.
 import type { PublicKey } from "@/lib/account/token";
+import type { AddResult, FriendsState, InviteResult, Player } from "@/lib/friends/types";
 import type { JoinResult, MoveReply, RoomListItem, RoomState } from "@/lib/rooms/types";
 import type { Level } from "@/lib/sudoku/levels";
 
@@ -170,6 +171,26 @@ export const battleMove = (
 
 export const ownsPuzzle = (user: string, puzzle: string) =>
   rpc<boolean>("owns_puzzle", { p_user: user, p_puzzle: puzzle });
+
+export const friendsPulse = (user: string) => rpc<FriendsState>("friends_pulse", { p_user: user });
+
+export const searchPlayers = (user: string, query: string) =>
+  rpc<Player[]>("search_players", { p_user: user, p_query: query });
+
+export const addFriend = (user: string, publicId: string) =>
+  rpc<AddResult>("add_friend", { p_user: user, p_public_id: publicId });
+
+export const removeFriend = (user: string, publicId: string) =>
+  rpc<null>("remove_friend", { p_user: user, p_public_id: publicId });
+
+export const inviteFriend = (user: string, publicId: string) =>
+  rpc<InviteResult>("invite_friend", { p_user: user, p_public_id: publicId });
+
+export const acceptInvite = (user: string, room: string) =>
+  rpc<JoinResult>("accept_invite", { p_user: user, p_room: room });
+
+export const declineInvite = (user: string, room: string) =>
+  rpc<null>("decline_invite", { p_user: user, p_room: room });
 
 let keys: { list: PublicKey[]; until: number } | null = null;
 

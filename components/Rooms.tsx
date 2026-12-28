@@ -101,7 +101,7 @@ function RoomList({ nick }: { nick: string }) {
         </div>
       )}
 
-      <ul className="mt-6 grid gap-3">
+      <ul className="mt-6 grid grid-cols-1 gap-3">
         {rooms?.map((room) => {
           const full = room.players === 2 && !room.mine;
           return (
