@@ -4,7 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { loadAccount } from "@/lib/account/client";
 import { fetchCheck, fetchHint, type CheckReply } from "@/lib/game/client";
 import { hintsLeft, reduce, type Game } from "@/lib/game/state";
-import { playLine, playMistake, playWin } from "@/lib/game/sound";
+import { playLine, playLose, playMistake, playWin } from "@/lib/game/sound";
 import { addResult, saveGame, saveRecord } from "@/lib/game/storage";
 import { completedCells } from "@/lib/sudoku/geometry";
 
@@ -81,6 +81,10 @@ export function useGame(initial: Game) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onHide);
     };
+  }, [status]);
+
+  useEffect(() => {
+    if (status === "lost") playLose();
   }, [status]);
 
   useEffect(() => {

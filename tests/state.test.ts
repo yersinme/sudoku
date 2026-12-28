@@ -78,3 +78,18 @@ test("на партию три подсказки", () => {
   assert.equal(hintsLeft({ ...used, hints: 9 }), 0);
   assert.equal(hintsLeft(run(start(), { type: "noHints" })), 0);
 });
+
+test("пятая ошибка заканчивает игру", () => {
+  const miss = (game: Game) =>
+    run(game, { type: "checked", board: game.values, move: 2, wrong: [2], solved: false });
+  let game = start();
+  for (let i = 0; i < 4; i++) game = miss(game);
+  assert.deepEqual([game.mistakes, game.status], [4, "playing"]);
+  // Проверка того же поля без нового хода ошибкой не считается.
+  game = run(game, { type: "checked", board: game.values, move: null, wrong: [2], solved: false });
+  assert.equal(game.status, "playing");
+  // Ответ опоздал, игрок уже сделал другой ход: ошибка всё равно засчитана.
+  const lost = run(game, { type: "checked", board: "old", move: 2, wrong: [2], solved: false });
+  assert.deepEqual([lost.mistakes, lost.status], [5, "lost"]);
+  assert.equal(run(lost, { type: "place", cell: 2, value: 4 }, { type: "resume" }), lost);
+});

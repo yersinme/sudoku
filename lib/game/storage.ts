@@ -1,5 +1,5 @@
 import { LEVELS, type Level } from "@/lib/sudoku/levels";
-import type { Game } from "./state";
+import { isOver, type Game } from "./state";
 
 // Незаконченные партии живут только в браузере. Рекорды лежат в Supabase, здесь их копия.
 const gameKey = (level: Level) => `sudoku:game:${level}`;
@@ -28,7 +28,7 @@ function write(key: string, value: unknown) {
 
 export function loadGame(level: Level): Game | null {
   const game = read(gameKey(level)) as Game | null;
-  if (game?.version !== 1 || game.level !== level || game.status === "solved") return null;
+  if (game?.version !== 1 || game.level !== level || isOver(game)) return null;
   return { ...game, lastMove: null };
 }
 

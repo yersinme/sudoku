@@ -15,3 +15,6 @@ export function isLevel(value: unknown): value is Level {
 
 /** Сколько подсказок даётся на одну партию. */
 export const HINT_LIMIT = 3;
+
+/** На какой ошибке заканчивается одиночная игра. В батле свой предел, его держит база. */
+export const MISTAKE_LIMIT = 5;

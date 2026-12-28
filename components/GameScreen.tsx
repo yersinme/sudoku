@@ -5,8 +5,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAccount } from "@/lib/account/client";
 import { POINTS } from "@/lib/game/progress";
 import { playDigit } from "@/lib/game/sound";
-import { formatTime, hintsLeft, isLocked, type Game } from "@/lib/game/state";
-import { HINT_LIMIT, LEVEL_INFO } from "@/lib/sudoku/levels";
+import { formatTime, hintsLeft, isLocked, isOver, type Game } from "@/lib/game/state";
+import { HINT_LIMIT, LEVEL_INFO, MISTAKE_LIMIT } from "@/lib/sudoku/levels";
 import { Board } from "./Board";
 import { Confetti } from "./Confetti";
 import { Icon } from "./Icon";
@@ -106,7 +106,7 @@ export function GameScreen({ initial, onNewGame }: Props) {
           <span className="text-2xl font-extrabold tabular-nums" aria-label="Время">
             {formatTime(game.elapsed)}
           </span>
-          {game.status !== "solved" && (
+          {!isOver(game) && (
             <button
               type="button"
               aria-label={paused ? "Продолжить" : "Пауза"}
@@ -120,7 +120,9 @@ export function GameScreen({ initial, onNewGame }: Props) {
       </header>
 
       <p className="mx-auto mt-3 flex max-w-140 gap-6 font-bold lg:max-w-none">
-        <span>Ошибки: {game.mistakes}</span>
+        <span>
+          Ошибки: {game.mistakes} из {MISTAKE_LIMIT}
+        </span>
         <span>
           Подсказки: {game.hints} из {HINT_LIMIT}
         </span>
@@ -154,7 +156,20 @@ export function GameScreen({ initial, onNewGame }: Props) {
             </div>
           )}
 
-          {game.status === "solved" ? (
+          {game.status === "lost" && (
+            <div role="status" className="pop rounded-3xl bg-white p-6 text-center text-ink">
+              <h2 className="text-4xl font-black">Игра окончена</h2>
+              <p className="mt-2 text-lg">Вы сделали {MISTAKE_LIMIT} ошибок. Попробуйте новое поле.</p>
+              <button
+                type="button"
+                onClick={onNewGame}
+                className="chunky chunky-gold mt-5 w-full py-4 text-xl font-black"
+              >
+                Новое поле
+              </button>
+            </div>
+          )}
+          {game.status === "solved" && (
             <div role="status" className="rounded-3xl bg-white p-6 text-center text-ink">
               <h2 className="text-4xl font-black">{game.isRecord ? "Рекорд!" : "Решено!"}</h2>
               <p className="mt-2 text-lg">Ваше время: {formatTime(game.elapsed)}</p>
@@ -176,7 +191,8 @@ export function GameScreen({ initial, onNewGame }: Props) {
                 Сыграть ещё
               </button>
             </div>
-          ) : (
+          )}
+          {!isOver(game) && (
             <>
               <Keypad
                 noteMode={noteMode}
@@ -245,7 +261,7 @@ export function GameScreen({ initial, onNewGame }: Props) {
             </>
           )}
 
-          {uncounted && game.status !== "solved" && (
+          {uncounted && !isOver(game) && (
             <p className="text-sm">
               {game.ticket
                 ? "Эта партия начата без аккаунта и в рекорды не попадёт. Новое поле засчитается."

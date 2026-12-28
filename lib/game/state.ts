@@ -1,5 +1,5 @@
 import { PEERS, SIZE } from "../sudoku/geometry.ts";
-import { HINT_LIMIT, type Level } from "../sudoku/levels.ts";
+import { HINT_LIMIT, MISTAKE_LIMIT, type Level } from "../sudoku/levels.ts";
 
 type Change = { cell: number; value: string; notes: number };
 
@@ -21,7 +21,7 @@ export type Game = {
   mistakes: number;
   hints: number;
   elapsed: number;
-  status: "playing" | "paused" | "solved";
+  status: "playing" | "paused" | "solved" | "lost";
   /** Клетка последнего хода: по ней сервер засчитывает ошибку. */
   lastMove: number | null;
   /** null, пока результат не записан в рекорды. */
@@ -71,6 +71,8 @@ export function createGame(
 
 export const hintsLeft = (game: Game) => Math.max(0, HINT_LIMIT - game.hints);
 
+export const isOver = (game: Game) => game.status === "solved" || game.status === "lost";
+
 export const isLocked = (game: Game, cell: number) =>
   game.puzzle[cell] !== "0" || game.hinted.includes(cell);
 
@@ -104,9 +106,13 @@ export function reduce(game: Game, action: Action): Game {
     return { ...game, isRecord: action.isRecord, counted: action.counted };
   }
   if (action.type === "checked") {
-    if (game.status === "solved") return game;
+    if (isOver(game)) return game;
     const isMistake = action.move !== null && action.wrong.includes(action.move);
-    const next = isMistake ? { ...game, mistakes: game.mistakes + 1 } : game;
+    const mistakes = game.mistakes + (isMistake ? 1 : 0);
+    const lost = isMistake && mistakes >= MISTAKE_LIMIT;
+    const next: Game = isMistake
+      ? { ...game, mistakes, status: lost ? "lost" : game.status }
+      : game;
     // Пока шёл ответ, игрок сделал новый ход: отметки придут со следующей проверкой.
     if (action.board !== game.values) return next;
     return {
