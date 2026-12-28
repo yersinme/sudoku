@@ -269,11 +269,11 @@ function Field({ roomId, room, battle, puzzle, board, apply }: FieldProps) {
   const toolClass = "chunky flex min-h-14 items-center justify-center gap-2 rounded-xl px-2";
 
   return (
-    <div className="mt-4 grid grid-cols-[minmax(0,35rem)] justify-center gap-4 lg:grid-cols-[minmax(0,35rem)_minmax(0,20rem)] lg:justify-between lg:gap-10">
+    <div className="mt-3 grid grid-cols-[minmax(0,35rem)] justify-center gap-3 lg:grid-cols-[minmax(0,35rem)_minmax(0,20rem)] lg:justify-between lg:gap-10">
       <div className="self-start rounded-2xl shadow-[0_8px_0_var(--stage-deep)]">
         <Board game={game} selected={selected} wave={wave} onSelect={setSelected} />
       </div>
-      <div className="mt-2 flex flex-col gap-4 lg:mt-0">
+      <div className="mt-1 flex flex-col gap-4 lg:mt-0">
         {lost && playing && (
           <p role="alert" className="rounded-2xl bg-white p-3 text-ink">
             Ход не дошёл до сервера. Поставьте цифру ещё раз.
@@ -284,8 +284,10 @@ function Field({ roomId, room, battle, puzzle, board, apply }: FieldProps) {
           disabled={!playing || locked}
           left={left}
           onDigit={(digit) => void enter(digit, noteMode)}
+          canErase={playing && notes[selected] !== 0}
+          onErase={erase}
         />
-        <div className="mt-1 grid grid-cols-2 gap-1.5 lg:gap-x-2.5">
+        <div className="mt-1 grid gap-1.5 lg:grid-cols-2 lg:gap-x-2.5">
           <button
             type="button"
             aria-pressed={noteMode}
@@ -300,7 +302,7 @@ function Field({ roomId, room, battle, puzzle, board, apply }: FieldProps) {
             type="button"
             disabled={!playing || !notes[selected]}
             onClick={erase}
-            className={toolClass}
+            className={`${toolClass} max-lg:hidden`}
           >
             <Icon name="erase" />
             Стереть

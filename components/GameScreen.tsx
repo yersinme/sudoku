@@ -5,8 +5,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAccount } from "@/lib/account/client";
 import { POINTS } from "@/lib/game/progress";
 import { playDigit } from "@/lib/game/sound";
-import { formatTime, isLocked, type Game } from "@/lib/game/state";
-import { LEVEL_INFO } from "@/lib/sudoku/levels";
+import { formatTime, hintsLeft, isLocked, type Game } from "@/lib/game/state";
+import { HINT_LIMIT, LEVEL_INFO } from "@/lib/sudoku/levels";
 import { Board } from "./Board";
 import { Confetti } from "./Confetti";
 import { Icon } from "./Icon";
@@ -39,6 +39,8 @@ export function GameScreen({ initial, onNewGame }: Props) {
     dispatch({ type: asNote ? "note" : "place", cell: selected, value });
   };
 
+  const erase = () => dispatch({ type: "erase", cell: selected });
+
   const askHint = async () => {
     const cell = await hint(selected);
     if (cell !== null) setSelected(cell);
@@ -69,7 +71,7 @@ export function GameScreen({ initial, onNewGame }: Props) {
       setSelected(next);
     } else if (code === "Backspace" || code === "Delete") {
       event.preventDefault();
-      dispatch({ type: "erase", cell: selected });
+      erase();
     } else if (code === "KeyN") {
       setNoteMode((on) => !on);
     } else if (code === "KeyH") {
@@ -117,7 +119,14 @@ export function GameScreen({ initial, onNewGame }: Props) {
         </div>
       </header>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,35rem)] justify-center gap-4 lg:grid-cols-[minmax(0,35rem)_minmax(0,20rem)] lg:justify-between lg:gap-10">
+      <p className="mx-auto mt-3 flex max-w-140 gap-6 font-bold lg:max-w-none">
+        <span>Ошибки: {game.mistakes}</span>
+        <span>
+          Подсказки: {game.hints} из {HINT_LIMIT}
+        </span>
+      </p>
+
+      <div className="mt-2 grid grid-cols-[minmax(0,35rem)] justify-center gap-3 lg:grid-cols-[minmax(0,35rem)_minmax(0,20rem)] lg:justify-between lg:gap-10">
         <div className="self-start rounded-2xl shadow-[0_8px_0_var(--stage-deep)]">
           {paused ? (
             <div className="flex aspect-square w-full flex-col items-center justify-center gap-6 rounded-2xl border-[3px] border-ink bg-white text-ink">
@@ -135,20 +144,7 @@ export function GameScreen({ initial, onNewGame }: Props) {
           )}
         </div>
 
-        <div className="mt-2 flex flex-col gap-4 lg:mt-0">
-          <p className="flex gap-6 font-bold">
-            <span>Ошибки: {game.mistakes}</span>
-            <span>Подсказки: {game.hints}</span>
-          </p>
-
-          {uncounted && game.status !== "solved" && (
-            <p className="text-sm">
-              {game.ticket
-                ? "Эта партия начата без аккаунта и в рекорды не попадёт. Новое поле засчитается."
-                : "Эту старую партию сервер уже не проверит. Начните новое поле."}
-            </p>
-          )}
-
+        <div className="mt-1 flex flex-col gap-4 lg:mt-0">
           {offline && (
             <div role="alert" className="rounded-2xl bg-white p-4 text-ink">
               <p>Нет связи с сервером, последний ход не проверен.</p>
@@ -187,8 +183,10 @@ export function GameScreen({ initial, onNewGame }: Props) {
                 disabled={!playing || locked}
                 left={left}
                 onDigit={(digit) => enter(digit, noteMode)}
+                canErase={playing && !locked}
+                onErase={erase}
               />
-              <div className="mt-1 grid grid-cols-4 gap-1.5 lg:grid-cols-2 lg:gap-x-2.5 lg:gap-y-3.5">
+              <div className="mt-1 grid grid-cols-3 gap-1.5 lg:grid-cols-2 lg:gap-x-2.5 lg:gap-y-3.5">
                 <button
                   type="button"
                   aria-pressed={noteMode}
@@ -211,19 +209,25 @@ export function GameScreen({ initial, onNewGame }: Props) {
                 <button
                   type="button"
                   disabled={!playing || locked}
-                  onClick={() => dispatch({ type: "erase", cell: selected })}
-                  className={toolClass}
+                  onClick={erase}
+                  className={`${toolClass} max-lg:hidden`}
                 >
                   <Icon name="erase" />
                   Стереть
                 </button>
                 <button
                   type="button"
-                  disabled={!playing || hintBusy}
+                  disabled={!playing || hintBusy || hintsLeft(game) === 0}
+                  aria-label={`Подсказка, осталось ${hintsLeft(game)}`}
                   onClick={askHint}
                   className={toolClass}
                 >
-                  <Icon name="hint" />
+                  <span className="relative">
+                    <Icon name="hint" />
+                    <span className="absolute -top-1 -right-4 min-w-4.5 rounded-full bg-ink px-1 text-xs leading-4.5 font-extrabold text-white">
+                      {hintsLeft(game)}
+                    </span>
+                  </span>
                   Подсказка
                 </button>
               </div>
@@ -239,6 +243,14 @@ export function GameScreen({ initial, onNewGame }: Props) {
                 подсказка, P пауза, Ctrl + Z отмена.
               </p>
             </>
+          )}
+
+          {uncounted && game.status !== "solved" && (
+            <p className="text-sm">
+              {game.ticket
+                ? "Эта партия начата без аккаунта и в рекорды не попадёт. Новое поле засчитается."
+                : "Эту старую партию сервер уже не проверит. Начните новое поле."}
+            </p>
           )}
         </div>
       </div>

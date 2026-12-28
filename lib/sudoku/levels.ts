@@ -12,3 +12,6 @@ export const LEVEL_INFO: Record<Level, { name: string; about: string }> = {
 export function isLevel(value: unknown): value is Level {
   return LEVELS.includes(value as Level);
 }
+
+/** Сколько подсказок даётся на одну партию. */
+export const HINT_LIMIT = 3;

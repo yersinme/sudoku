@@ -25,7 +25,9 @@
    - Redirect URLs: `https://sudoku-psi-ruby.vercel.app/auth/callback`
      и `http://localhost:3000/auth/callback`
 
-## 3. Google
+## 3. Google (сейчас не нужен)
+
+Кнопка входа через Google убрана из профиля, этот раздел можно пропустить.
 
 1. На https://console.cloud.google.com создайте проект и заполните экран согласия
    (Google Auth Platform): название «Судоку», тип External. Затем опубликуйте его (Publish app),
@@ -52,4 +54,3 @@ Vercel, проект sudoku, Settings, Environment Variables. Добавьте �
 
 1. Откройте «Профиль»: там должны быть ник и ID из 6 знаков.
 2. Обновите страницу: ID не должен измениться.
-3. Нажмите «Сохранить через Google»: ID останется прежним.

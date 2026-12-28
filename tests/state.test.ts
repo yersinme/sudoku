@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createGame, formatTime, reduce, type Action, type Game } from "../lib/game/state.ts";
+import { createGame, formatTime, hintsLeft, reduce, type Action, type Game } from "../lib/game/state.ts";
 
 const PUZZLE =
   "530070000600195000098000060800060003400803001700020006060000280000419005000080079";
@@ -68,4 +68,13 @@ test("на паузе время и ходы стоят", () => {
 test("формат времени", () => {
   assert.equal(formatTime(65_000), "01:05");
   assert.equal(formatTime(3_725_000), "1:02:05");
+});
+
+test("на партию три подсказки", () => {
+  const hint = (cell: number, value: number): Action => ({ type: "hint", cell, value });
+  assert.equal(hintsLeft(start()), 3);
+  const used = run(start(), hint(2, 4), hint(3, 6), hint(5, 8));
+  assert.equal(hintsLeft(used), 0);
+  assert.equal(hintsLeft({ ...used, hints: 9 }), 0);
+  assert.equal(hintsLeft(run(start(), { type: "noHints" })), 0);
 });

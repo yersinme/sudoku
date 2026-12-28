@@ -22,4 +22,6 @@ test("метка подходит только к своему полю", () => 
   assert.ok(!isTicketValid(ticket, "124", "secret"));
   assert.ok(!isTicketValid(ticket, "123", "other"));
   assert.ok(!isTicketValid(undefined, "123", "secret"));
+  assert.ok(!isTicketValid(ticket, "123", "secret", "free"));
+  assert.ok(isTicketValid(makeTicket("123", "secret", "free"), "123", "secret", "free"));
 });

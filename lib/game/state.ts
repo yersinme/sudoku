@@ -1,5 +1,5 @@
 import { PEERS, SIZE } from "../sudoku/geometry.ts";
-import type { Level } from "../sudoku/levels.ts";
+import { HINT_LIMIT, type Level } from "../sudoku/levels.ts";
 
 type Change = { cell: number; value: string; notes: number };
 
@@ -36,6 +36,7 @@ export type Action =
   | { type: "erase"; cell: number }
   | { type: "undo" }
   | { type: "hint"; cell: number; value: number }
+  | { type: "noHints" }
   | { type: "checked"; board: string; move: number | null; wrong: number[]; solved: boolean }
   | { type: "tick"; ms: number }
   | { type: "pause" }
@@ -67,6 +68,8 @@ export function createGame(
     isRecord: null,
   };
 }
+
+export const hintsLeft = (game: Game) => Math.max(0, HINT_LIMIT - game.hints);
 
 export const isLocked = (game: Game, cell: number) =>
   game.puzzle[cell] !== "0" || game.hinted.includes(cell);
@@ -149,6 +152,9 @@ export function reduce(game: Game, action: Action): Game {
         lastMove: null,
       };
     }
+    case "noHints":
+      // Сервер насчитал больше, чем этот экран: верим серверу.
+      return { ...game, hints: Math.max(game.hints, HINT_LIMIT) };
     case "undo": {
       const changes = game.history.at(-1);
       if (!changes) return game;

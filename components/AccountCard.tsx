@@ -1,22 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import {
-  changeNick,
-  goToGoogle,
-  logOut,
-  retryAccount,
-  useAccount,
-  type Account,
-} from "@/lib/account/client";
+import { changeNick, retryAccount, type Account } from "@/lib/account/client";
 import { cleanNick } from "@/lib/account/nick";
-
-const SAVED = { good: true, text: "Аккаунт сохранён. Теперь в него можно войти с любого устройства." };
-const NOTICES: Record<string, { good: boolean; text: string }> = {
-  saved: SAVED,
-  cancelled: { good: false, text: "Вход через Google отменён. Ничего не изменилось." },
-  error: { good: false, text: "Не получилось войти через Google. Попробуйте ещё раз." },
-};
 
 const cardClass = "rounded-3xl bg-white p-5 text-ink";
 
@@ -115,90 +101,6 @@ export function Identity({ account }: { account: Account }) {
         </button>
       </div>
     </section>
-  );
-}
-
-export function SaveAccount({ account }: { account: Account }) {
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  const run = async (action: () => Promise<void>) => {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await action();
-    } catch {
-      setFailed(true);
-      setBusy(false);
-    }
-  };
-
-  return (
-    <section aria-label="Сохранение аккаунта" className={cardClass}>
-      {account.saved ? (
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-bold">Сохранён через Google</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => run(logOut)}
-            className="font-bold underline underline-offset-4"
-          >
-            Выйти
-          </button>
-        </div>
-      ) : (
-        <>
-          <p>
-            Сейчас вы гость. Если очистить браузер, аккаунт пропадёт. Привяжите Google: ID, ник и
-            рекорды останутся.
-          </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => run(() => goToGoogle("link"))}
-            className="chunky chunky-gold mt-4 w-full py-4 text-lg"
-          >
-            Сохранить через Google
-          </button>
-          <p className="mt-5">
-            Уже сохраняли аккаунт?{" "}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => run(() => goToGoogle("login"))}
-              className="font-bold underline underline-offset-4"
-            >
-              Войти в него
-            </button>
-            . Этот гостевой аккаунт будет потерян.
-          </p>
-        </>
-      )}
-      {failed && (
-        <p role="alert" className="mt-3 text-bad">
-          Не получилось. Попробуйте ещё раз.
-        </p>
-      )}
-    </section>
-  );
-}
-
-export function AuthNotice({ code }: { code?: string }) {
-  const { account } = useAccount();
-  if (code === "exists" && account && !account.saved) {
-    return (
-      <p role="status" className={`${cardClass} mb-5`}>
-        Этот Google уже привязан к другому аккаунту. Чтобы открыть его, нажмите ниже «Войти в него».
-      </p>
-    );
-  }
-  const notice = code ? NOTICES[code] : undefined;
-  if (!notice) return null;
-  return (
-    <p role="status" className={`${cardClass} mb-5 font-bold ${notice.good ? "" : "text-bad"}`}>
-      {notice.text}
-    </p>
   );
 }
 

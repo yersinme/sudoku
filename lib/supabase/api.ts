@@ -25,11 +25,12 @@ export const isConfigured = () =>
 
 const baseUrl = () => process.env.SUPABASE_URL!.replace(/\/+$/, "");
 
-type Options = { method?: string; body?: unknown; token?: string; ip?: string | null };
+type Options = { method?: string; body?: unknown; token?: string; ip?: string | null; prefer?: string };
 
-async function call<T>(path: string, { method = "POST", body, token, ip }: Options): Promise<T> {
+async function call<T>(path: string, { method = "POST", body, token, ip, prefer }: Options): Promise<T> {
   const headers: Record<string, string> = { apikey: process.env.SUPABASE_SECRET_KEY! };
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (prefer) headers.Prefer = prefer;
   if (token) headers.Authorization = `Bearer ${token}`;
   // Без адреса игрока лимит гостевых входов был бы один на всех.
   if (ip) headers["Sb-Forwarded-For"] = ip;
@@ -113,8 +114,32 @@ export const setNick = (user: string, nick: string) =>
 export const startGame = (user: string, level: Level, puzzle: string) =>
   rpc<string>("start_game", { p_user: user, p_level: level, p_puzzle: puzzle });
 
-export const countHint = (game: string, user: string, puzzle: string) =>
-  rpc<boolean>("use_hint", { p_game: game, p_user: user, p_puzzle: puzzle });
+/** Незаконченная партия игрока с этим полем. */
+export async function openGame(user: string, puzzle: string) {
+  const query = new URLSearchParams({
+    select: "id,hints",
+    user_id: `eq.${user}`,
+    puzzle: `eq.${puzzle}`,
+    finished_at: "is.null",
+    order: "created_at.desc",
+    limit: "1",
+  });
+  const games = await call<{ id: string; hints: number }[]>(`/rest/v1/games?${query}`, {
+    method: "GET",
+  });
+  return games[0] ?? null;
+}
+
+/** Прибавляет подсказку, только если их всё ещё столько, сколько мы видели. */
+export async function countHint(game: string, seen: number): Promise<boolean> {
+  const query = new URLSearchParams({ select: "id", id: `eq.${game}`, hints: `eq.${seen}` });
+  const changed = await call<unknown[]>(`/rest/v1/games?${query}`, {
+    method: "PATCH",
+    body: { hints: seen + 1 },
+    prefer: "return=representation",
+  });
+  return changed.length === 1;
+}
 
 export const finishGame = (game: string, user: string, puzzle: string, elapsed: number) =>
   rpc<FinishResult | null>("finish_game", {

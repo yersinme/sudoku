@@ -33,7 +33,7 @@ export const fetchCheck = ({ id, ticket, puzzle, values, elapsed }: Game) =>
   });
 
 export const fetchHint = ({ id, ticket, puzzle, values }: Game, cell: number) =>
-  post<{ cell: number; value: number }>("/api/game/hint", {
+  post<{ cell: number; value: number } | { limit: true }>("/api/game/hint", {
     gameId: id,
     ticket,
     puzzle,

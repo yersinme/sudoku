@@ -21,5 +21,6 @@ export const POST = jsonRoute(async (input) => {
   const level = (input as { level?: unknown } | null)?.level;
   if (!isLevel(level)) throw new BadRequest("Unknown level");
   const puzzle = generate(level);
-  return { puzzle, ticket: ticketFor(puzzle), id: await register(level, puzzle) };
+  const id = await register(level, puzzle);
+  return { puzzle, ticket: ticketFor(puzzle, id ? "solo" : "free"), id };
 });

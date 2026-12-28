@@ -55,18 +55,6 @@ export async function changeNick(nick: string) {
   if (state.account) update({ ...state, account: { ...state.account, nick: reply.nick } });
 }
 
-export async function goToGoogle(mode: "link" | "login") {
-  const { url } = await post<{ url: string }>("/api/auth/google", { mode });
-  window.location.assign(url);
-}
-
-export async function logOut() {
-  await post("/api/auth/logout", {});
-  // Полная перезагрузка: сервер создаст нового гостя.
-  window.history.replaceState(null, "", "/profile");
-  window.location.reload();
-}
-
 export const useAccount = () =>
   useSyncExternalStore(
     (listener) => {

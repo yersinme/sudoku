@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { loadAccount } from "@/lib/account/client";
 import { fetchCheck, fetchHint, type CheckReply } from "@/lib/game/client";
-import { reduce, type Game } from "@/lib/game/state";
+import { hintsLeft, reduce, type Game } from "@/lib/game/state";
 import { playLine, playMistake, playWin } from "@/lib/game/sound";
 import { addResult, saveGame, saveRecord } from "@/lib/game/storage";
 import { completedCells } from "@/lib/sudoku/geometry";
@@ -89,12 +89,16 @@ export function useGame(initial: Game) {
 
   /** Возвращает открытую клетку, чтобы её можно было выделить. */
   const hint = async (cell: number) => {
-    if (hintBusy || status !== "playing") return null;
+    if (hintBusy || status !== "playing" || hintsLeft(game) === 0) return null;
     setHintBusy(true);
     try {
       const result = await fetchHint(game, cell);
-      dispatch({ type: "hint", ...result });
       setOffline(false);
+      if ("limit" in result) {
+        dispatch({ type: "noHints" });
+        return null;
+      }
+      dispatch({ type: "hint", ...result });
       return result.cell;
     } catch {
       setOffline(true);
